@@ -1,0 +1,23 @@
+# Server
+server.port=8080
+
+# ✅ H2 persisté sur disque (plus "mem:")
+spring.datasource.url=jdbc:h2:file:./data/flashcashdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+
+# ✅ "update" au lieu de "create-drop" = garde les données existantes
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+
+# JWT
+app.jwt.secret=FlashCash2024SecretKeyVeryLongAndSecureForHMACSHA256Algorithm!
+app.jwt.expiration=86400000
+
+# App
+app.transaction.fee=0.005

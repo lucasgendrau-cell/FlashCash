@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flash Cash</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #00ff88;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --text: #f0f0f5;
+    --text2: #8888aa;
+    --text3: #555570;
+    --red: #ff4466;
+    --card-glow: 0 0 40px rgba(0,255,136,0.04);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* ─── AUTH SCREEN ─── */
+  #auth-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .auth-glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,255,136,0.06) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .auth-box {
+    width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 48px;
+    position: relative;
+    animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .auth-logo {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--accent);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-size: 22px; font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .auth-tabs {
+    display: flex; gap: 4px;
+    background: var(--surface2);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+  }
+
+  .auth-tab {
+    flex: 1; padding: 10px;
+    border: none; border-radius: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text2);
+  }
+
+  .auth-tab.active {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,255,136,0.1);
+  }
+
+  input::placeholder { color: var(--text3); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(0,255,136,0.3); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .error-msg {
+    background: rgba(255,68,102,0.1);
+    border: 1px solid rgba(255,68,102,0.3);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--red);
+    margin-top: 16px;
+    display: none;
+  }
+
+  .error-msg.show { display: block; animation: shake 0.3s ease; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* ─── APP SCREEN ─── */
+  #app-screen { display: none; min-height: 100vh; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 16px;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 8px;
+    margin-bottom: 36px;
+  }
+
+  .sidebar-logo .logo-icon { width: 34px; height: 34px; font-size: 17px; border-radius: 10px; }
+  .sidebar-logo .logo-text { font-size: 18px; }
+
+  .nav-section {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 0 8px;
+    margin-bottom: 8px;
+    margin-top: 20px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+
+  .nav-item.active {
+    background: rgba(0,255,136,0.08);
+    border-color: rgba(0,255,136,0.2);
+    color: var(--accent);
+  }
+
+  .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 8px;
+    border-radius: 10px;
+  }
+
+  .user-avatar {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; color: white;
+    flex-shrink: 0;
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-email { font-size: 11px; color: var(--text2); font-family: 'DM Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .logout-btn {
+    background: none; border: none;
+    color: var(--text3);
+    cursor: pointer; font-size: 18px;
+    padding: 4px;
+    border-radius: 6px;
+    transition: color 0.2s;
+    flex-shrink: 0;
+  }
+  .logout-btn:hover { color: var(--red); }
+
+  /* ─── MAIN CONTENT ─── */
+  .main {
+    margin-left: 240px;
+    padding: 40px;
+    min-height: 100vh;
+  }
+
+  /* ─── PAGES ─── */
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-header {
+    margin-bottom: 32px;
+  }
+
+  .page-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .page-subtitle {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  /* ─── DASHBOARD ─── */
+  .balance-hero {
+    background: linear-gradient(135deg, #0d1f14 0%, #0a0a0f 60%);
+    border: 1px solid rgba(0,255,136,0.15);
+    border-radius: 24px;
+    padding: 40px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .balance-hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(0,255,136,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .balance-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .balance-amount {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .balance-currency {
+    font-size: 28px;
+    color: var(--text2);
+    margin-right: 4px;
+  }
+
+  .balance-actions {
+    display: flex; gap: 12px;
+    margin-top: 28px;
+  }
+
+  .btn-action {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-action.green {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-action.green:hover { box-shadow: 0 6px 24px rgba(0,255,136,0.3); transform: translateY(-1px); }
+
+  .btn-action.outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-action.outline:hover { border-color: var(--text2); background: var(--surface2); transform: translateY(-1px); }
+
+  .btn-action.purple {
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.3);
+    color: #a78bfa;
+  }
+  .btn-action.purple:hover { background: rgba(124,58,237,0.25); transform: translateY(-1px); }
+
+  /* ─── STATS GRID ─── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border); }
+
+  .stat-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 24px; font-weight: 800;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -0.5px;
+  }
+
+  .stat-value.green { color: var(--accent); }
+  .stat-value.amber { color: var(--accent3); }
+
+  /* ─── TRANSACTIONS LIST ─── */
+  .section-title {
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 16px;
+    display: flex; align-items: center;
+    justify-content: space-between;
+  }
+
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .tx-item {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    transition: border-color 0.2s, transform 0.15s;
+    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tx-item:hover { border-color: var(--border); transform: translateX(3px); }
+
+  .tx-icon {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .tx-icon.deposit  { background: rgba(0,255,136,0.1); }
+  .tx-icon.transfer { background: rgba(124,58,237,0.1); }
+  .tx-icon.withdrawal { background: rgba(245,158,11,0.1); }
+
+  .tx-info { flex: 1; }
+  .tx-title { font-size: 14px; font-weight: 600; }
+  .tx-meta  { font-size: 12px; color: var(--text2); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+  .tx-amount {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px; font-weight: 500;
+    text-align: right;
+  }
+
+  .tx-amount.positive { color: var(--accent); }
+  .tx-amount.negative { color: var(--red); }
+  .tx-fee { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px;
+    width: 440px;
+    transform: scale(0.95) translateY(10px);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .modal-title { font-size: 20px; font-weight: 800; }
+
+  .modal-close {
+    background: var(--surface2);
+    border: none; border-radius: 8px;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--text2); font-size: 18px;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { background: var(--border); color: var(--text); }
+
+  .amount-input-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .amount-currency {
+    position: absolute; left: 16px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px; font-weight: 700; color: var(--text2);
+    pointer-events: none;
+  }
+
+  .amount-input {
+    padding-left: 40px !important;
+    font-size: 28px !important;
+    font-weight: 700;
+    height: 72px;
+  }
+
+  .fee-preview {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .fee-preview.show { display: block; }
+
+  .fee-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .fee-row.total { color: var(--text); font-weight: 600; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 9px; }
+
+  /* ─── FRIENDS PAGE ─── */
+  .friends-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .friend-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .friend-card:hover { border-color: rgba(0,255,136,0.2); transform: translateY(-2px); }
+
+  .friend-avatar {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    margin: 0 auto 12px;
+  }
+
+  .friend-name { font-size: 15px; font-weight: 700; }
+  .friend-email { font-size: 11px; color: var(--text2); font-family: 'DM Mono', monospace; margin-top: 4px; word-break: break-all; }
+
+  .add-friend-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+
+  .add-friend-row {
+    display: flex; gap: 12px;
+  }
+
+  .add-friend-row input { flex: 1; }
+
+  .btn-sm {
+    padding: 14px 24px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-sm:hover { box-shadow: 0 4px 20px rgba(0,255,136,0.3); transform: translateY(-1px); }
+
+  /* ─── HISTORY PAGE ─── */
+  .filter-bar {
+    display: flex; gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .filter-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn.active {
+    background: rgba(0,255,136,0.08);
+    border-color: rgba(0,255,136,0.2);
+    color: var(--accent);
+  }
+
+  /* ─── TOAST ─── */
+  .toast-container {
+    position: fixed; top: 24px; right: 24px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 9000;
+  }
+
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+    transform: translateX(120%);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    min-width: 280px;
+    max-width: 360px;
+  }
+
+  .toast.show { transform: translateX(0); }
+  .toast.success { border-left: 3px solid var(--accent); }
+  .toast.error   { border-left: 3px solid var(--red); }
+  .toast.info    { border-left: 3px solid var(--accent2); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; font-weight: 600; color: var(--text2); }
+  .empty-sub  { font-size: 13px; margin-top: 4px; }
+
+  /* ─── LOADING ─── */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(0,0,0,0.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .badge.deposit    { background: rgba(0,255,136,0.1);  color: var(--accent); }
+  .badge.transfer   { background: rgba(124,58,237,0.1); color: #a78bfa; }
+  .badge.withdrawal { background: rgba(245,158,11,0.1); color: var(--accent3); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ AUTH ═══════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-glow"></div>
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">Flash<span>Cash</span></div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Connexion</button>
+      <button class="auth-tab" onclick="switchTab('register')">Inscription</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="tab-login">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="alice@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" id="login-password" placeholder="••••••••" />
+      </div>
+      <button class="btn-primary" id="login-btn" onclick="doLogin()">
+        Se connecter
+      </button>
+      <div class="error-msg" id="login-error"></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="tab-register" style="display:none">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Prénom</label>
+          <input type="text" id="reg-firstname" placeholder="Alice" />
+        </div>
+        <div class="form-group">
+          <label>Nom</label>
+          <input type="text" id="reg-lastname" placeholder="Martin" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="alice@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" id="reg-password" placeholder="Min. 6 caractères" />
+      </div>
+      <button class="btn-primary" id="register-btn" onclick="doRegister()">
+        Créer mon compte
+      </button>
+      <div class="error-msg" id="register-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ APP ═══════════════════════ -->
+<div id="app-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">Flash<span style="color:var(--accent)">Cash</span></div>
+    </div>
+
+    <div class="nav-section">Menu</div>
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('history')">
+      <span class="nav-icon">◷</span> Historique
+    </div>
+    <div class="nav-item" onclick="navigate('friends')">
+      <span class="nav-icon">◉</span> Connexions
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-card">
+        <div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-name">—</div>
+          <div class="user-email" id="sidebar-email">—</div>
+        </div>
+        <button class="logout-btn" title="Déconnexion" onclick="doLogout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Bonjour, <span id="welcome-name" style="color:var(--accent)">—</span> 👋</div>
+        <div class="page-subtitle">Voici votre tableau de bord financier</div>
+      </div>
+
+      <div class="balance-hero">
+        <div class="balance-label">Solde disponible</div>
+        <div class="balance-amount">
+          <span class="balance-currency">€</span><span id="balance-display">0.00</span>
+        </div>
+        <div class="balance-actions">
+          <button class="btn-action green" onclick="openModal('deposit')">
+            ＋ Déposer
+          </button>
+          <button class="btn-action outline" onclick="openModal('transfer')">
+            ↗ Envoyer
+          </button>
+          <button class="btn-action purple" onclick="openModal('withdraw')">
+            ↙ Retirer
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Transactions totales</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Argent reçu</div>
+          <div class="stat-value green" id="stat-received">€0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Connexions</div>
+          <div class="stat-value amber" id="stat-friends">0</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        Transactions récentes
+        <span style="font-size:13px;font-weight:500;color:var(--text2);cursor:pointer" onclick="navigate('history')">Tout voir →</span>
+      </div>
+      <div class="tx-list" id="recent-tx-list">
+        <div class="empty-state">
+          <div class="empty-icon">◌</div>
+          <div class="empty-text">Aucune transaction</div>
+          <div class="empty-sub">Faites votre premier dépôt</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HISTORIQUE ── -->
+    <div class="page" id="page-history">
+      <div class="page-header">
+        <div class="page-title">Historique</div>
+        <div class="page-subtitle">Toutes vos transactions</div>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterTx('all', this)">Tout</button>
+        <button class="filter-btn" onclick="filterTx('DEPOSIT', this)">Dépôts</button>
+        <button class="filter-btn" onclick="filterTx('TRANSFER', this)">Virements</button>
+        <button class="filter-btn" onclick="filterTx('WITHDRAWAL', this)">Retraits</button>
+      </div>
+      <div class="tx-list" id="full-tx-list"></div>
+    </div>
+
+    <!-- ── CONNEXIONS ── -->
+    <div class="page" id="page-friends">
+      <div class="page-header">
+        <div class="page-title">Mes connexions</div>
+        <div class="page-subtitle">Gérez vos amis pour envoyer de l'argent</div>
+      </div>
+
+      <div class="add-friend-box">
+        <div class="section-title" style="margin-bottom:16px">Ajouter une connexion</div>
+        <div class="add-friend-row">
+          <input type="email" id="friend-email-input" placeholder="email@exemple.com" />
+          <button class="btn-sm" onclick="doAddFriend()">Ajouter</button>
+        </div>
+        <div class="error-msg" id="friend-error" style="margin-top:12px"></div>
+      </div>
+
+      <div class="section-title">Mes amis (<span id="friends-count">0</span>)</div>
+      <div class="friends-grid" id="friends-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">◉</div>
+          <div class="empty-text">Aucune connexion</div>
+          <div class="empty-sub">Ajoutez des amis pour leur envoyer de l'argent</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════ MODALS ═══════════════════════ -->
+
+<!-- DEPOSIT -->
+<div class="modal-overlay" id="modal-deposit">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">💰 Déposer de l'argent</div>
+      <button class="modal-close" onclick="closeModal('deposit')">×</button>
+    </div>
+    <div class="form-group">
+      <label>Montant</label>
+      <div class="amount-input-wrap">
+        <span class="amount-currency">€</span>
+        <input class="amount-input" type="number" id="deposit-amount" placeholder="0.00" min="0.01" step="0.01" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Description (optionnel)</label>
+      <input type="text" id="deposit-desc" placeholder="Dépôt initial..." />
+    </div>
+    <button class="btn-primary" id="deposit-btn" onclick="doDeposit()">Confirmer le dépôt</button>
+    <div class="error-msg" id="deposit-error"></div>
+  </div>
+</div>
+
+<!-- TRANSFER -->
+<div class="modal-overlay" id="modal-transfer">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">↗ Envoyer de l'argent</div>
+      <button class="modal-close" onclick="closeModal('transfer')">×</button>
+    </div>
+    <div class="form-group">
+      <label>Destinataire</label>
+      <input type="email" id="transfer-receiver" placeholder="ami@example.com" />
+    </div>
+    <div class="form-group">
+      <label>Montant</label>
+      <div class="amount-input-wrap">
+        <span class="amount-currency">€</span>
+        <input class="amount-input" type="number" id="transfer-amount" placeholder="0.00" min="0.01" step="0.01"
+               oninput="updateFeePreview()" />
+      </div>
+    </div>
+    <div class="fee-preview" id="fee-preview">
+      <div class="fee-row"><span>Montant</span><span id="fp-amount">—</span></div>
+      <div class="fee-row"><span>Frais (0.5%)</span><span id="fp-fee">—</span></div>
+      <div class="fee-row total"><span>Total débité</span><span id="fp-total">—</span></div>
+      <div class="fee-row" style="margin-top:6px;color:var(--accent)"><span>Destinataire reçoit</span><span id="fp-net">—</span></div>
+    </div>
+    <div class="form-group">
+      <label>Description (optionnel)</label>
+      <input type="text" id="transfer-desc" placeholder="Remboursement..." />
+    </div>
+    <button class="btn-primary" id="transfer-btn" onclick="doTransfer()">Envoyer</button>
+    <div class="error-msg" id="transfer-error"></div>
+  </div>
+</div>
+
+<!-- WITHDRAW -->
+<div class="modal-overlay" id="modal-withdraw">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">↙ Retirer de l'argent</div>
+      <button class="modal-close" onclick="closeModal('withdraw')">×</button>
+    </div>
+    <div class="form-group">
+      <label>Montant</label>
+      <div class="amount-input-wrap">
+        <span class="amount-currency">€</span>
+        <input class="amount-input" type="number" id="withdraw-amount" placeholder="0.00" min="0.01" step="0.01"
+               oninput="updateWithdrawPreview()" />
+      </div>
+    </div>
+    <div class="fee-preview" id="withdraw-preview">
+      <div class="fee-row"><span>Montant</span><span id="wp-amount">—</span></div>
+      <div class="fee-row"><span>Frais (0.5%)</span><span id="wp-fee">—</span></div>
+      <div class="fee-row total"><span>Total débité</span><span id="wp-total">—</span></div>
+    </div>
+    <div class="form-group">
+      <label>Description (optionnel)</label>
+      <input type="text" id="withdraw-desc" placeholder="Retrait mensuel..." />
+    </div>
+    <button class="btn-primary" id="withdraw-btn" onclick="doWithdraw()">Retirer</button>
+    <div class="error-msg" id="withdraw-error"></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ═══════════════════════ SCRIPT ═══════════════════════ -->
+<script>
+const API = 'http://localhost:8080';
+let token = localStorage.getItem('fc_token');
+let currentUser = null;
+let allTransactions = [];
+let allFriends = [];
+
+// ─── INIT ───
+window.onload = () => {
+  if (token) initApp();
+};
+
+// ─── AUTH TABS ───
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t, i) => {
+    t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+  });
+  document.getElementById('tab-login').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('tab-register').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+// ─── API HELPER ───
+async function api(method, path, body = null) {
+  const opts = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw data;
+  return data;
+}
+
+// ─── LOGIN ───
+async function doLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl    = document.getElementById('login-error');
+  const btn      = document.getElementById('login-btn');
+
+  if (!email || !password) { showError(errEl, 'Remplissez tous les champs'); return; }
+
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  try {
+    const data = await api('POST', '/api/auth/login', { email, password });
+    token = data.token;
+    localStorage.setItem('fc_token', token);
+    errEl.classList.remove('show');
+    initApp();
+  } catch (e) {
+    showError(errEl, e.message || 'Email ou mot de passe incorrect');
+  } finally {
+    btn.innerHTML = 'Se connecter';
+    btn.disabled = false;
+  }
+}
+
+// ─── REGISTER ───
+async function doRegister() {
+  const firstName = document.getElementById('reg-firstname').value.trim();
+  const lastName  = document.getElementById('reg-lastname').value.trim();
+  const email     = document.getElementById('reg-email').value.trim();
+  const password  = document.getElementById('reg-password').value;
+  const errEl     = document.getElementById('register-error');
+  const btn       = document.getElementById('register-btn');
+
+  if (!firstName || !lastName || !email || !password) {
+    showError(errEl, 'Remplissez tous les champs'); return;
+  }
+
+  btn.innerHTML = '<span class="spinner" style="border-top-color:#000"></span>';
+  btn.disabled = true;
+
+  try {
+    const data = await api('POST', '/api/auth/register', { firstName, lastName, email, password });
+    token = data.token;
+    localStorage.setItem('fc_token', token);
+    initApp();
+  } catch (e) {
+    showError(errEl, e.message || 'Erreur lors de l\'inscription');
+  } finally {
+    btn.innerHTML = 'Créer mon compte';
+    btn.disabled = false;
+  }
+}
+
+// ─── INIT APP ───
+async function initApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display  = 'block';
+  await loadProfile();
+  await loadTransactions();
+  await loadFriends();
+}
+
+// ─── LOAD PROFILE ───
+async function loadProfile() {
+  try {
+    currentUser = await api('GET', '/api/users/me');
+    const initials = (currentUser.firstName[0] + currentUser.lastName[0]).toUpperCase();
+    document.getElementById('sidebar-avatar').textContent = initials;
+    document.getElementById('sidebar-name').textContent   = currentUser.fullName;
+    document.getElementById('sidebar-email').textContent  = currentUser.email;
+    document.getElementById('welcome-name').textContent   = currentUser.firstName;
+    document.getElementById('balance-display').textContent = formatNum(currentUser.balance);
+  } catch (e) { doLogout(); }
+}
+
+// ─── LOAD TRANSACTIONS ───
+async function loadTransactions() {
+  try {
+    allTransactions = await api('GET', '/api/transactions/history');
+    renderTransactions();
+    updateStats();
+  } catch (e) { console.error(e); }
+}
+
+// ─── LOAD FRIENDS ───
+async function loadFriends() {
+  try {
+    allFriends = await api('GET', '/api/users/connections');
+    renderFriends();
+    document.getElementById('stat-friends').textContent = allFriends.length;
+  } catch (e) { console.error(e); }
+}
+
+// ─── RENDER TRANSACTIONS ───
+function renderTransactions(filter = 'all') {
+  const list = filter === 'all' ? allTransactions : allTransactions.filter(t => t.type === filter);
+
+  // Recent (dashboard — last 5)
+  renderTxList(document.getElementById('recent-tx-list'), allTransactions.slice(0, 5));
+  // Full (history page)
+  renderTxList(document.getElementById('full-tx-list'), list);
+}
+
+function renderTxList(container, txs) {
+  if (!txs.length) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">◌</div>
+      <div class="empty-text">Aucune transaction</div>
+      <div class="empty-sub">Faites votre premier dépôt</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = txs.map((t, i) => {
+    const isDeposit    = t.type === 'DEPOSIT';
+    const isWithdrawal = t.type === 'WITHDRAWAL';
+    const isTransfer   = t.type === 'TRANSFER';
+
+    const isSender   = isTransfer && t.senderEmail === currentUser?.email;
+    const isReceiver = isTransfer && t.receiverEmail === currentUser?.email;
+
+    let icon, amountStr, amountClass, subtitle;
+
+    if (isDeposit) {
+      icon = '↓'; amountStr = `+€${formatNum(t.netAmount)}`; amountClass = 'positive';
+      subtitle = 'Dépôt';
+    } else if (isWithdrawal) {
+      icon = '↑'; amountStr = `-€${formatNum(t.amount)}`; amountClass = 'negative';
+      subtitle = 'Retrait';
+    } else if (isSender) {
+      icon = '→'; amountStr = `-€${formatNum(t.amount)}`; amountClass = 'negative';
+      subtitle = `→ ${t.receiverName || t.receiverEmail}`;
+    } else {
+      icon = '←'; amountStr = `+€${formatNum(t.netAmount)}`; amountClass = 'positive';
+      subtitle = `← ${t.senderName || t.senderEmail}`;
+    }
+
+    const typeClass = t.type.toLowerCase();
+    const date = new Date(t.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+    return `<div class="tx-item" style="animation-delay:${i * 0.04}s">
+      <div class="tx-icon ${typeClass}">${icon}</div>
+      <div class="tx-info">
+        <div class="tx-title">${t.description || typeLabel(t.type)}</div>
+        <div class="tx-meta">${subtitle} · ${date}</div>
+      </div>
+      <div>
+        <div class="tx-amount ${amountClass}">${amountStr}</div>
+        ${t.fee > 0 ? `<div class="tx-fee">Frais: €${formatNum(t.fee)}</div>` : ''}
+        <div style="text-align:right;margin-top:4px"><span class="badge ${typeClass}">${typeLabel(t.type)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── RENDER FRIENDS ───
+function renderFriends() {
+  const grid = document.getElementById('friends-grid');
+  document.getElementById('friends-count').textContent = allFriends.length;
+
+  if (!allFriends.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">◉</div>
+      <div class="empty-text">Aucune connexion</div>
+      <div class="empty-sub">Ajoutez des amis pour leur envoyer de l'argent</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = allFriends.map(f => {
+    const initials = (f.firstName[0] + f.lastName[0]).toUpperCase();
+    return `<div class="friend-card">
+      <div class="friend-avatar">${initials}</div>
+      <div class="friend-name">${f.fullName}</div>
+      <div class="friend-email">${f.email}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── UPDATE STATS ───
+function updateStats() {
+  document.getElementById('stat-total').textContent = allTransactions.length;
+
+  const received = allTransactions
+    .filter(t => t.type === 'DEPOSIT' || (t.type === 'TRANSFER' && t.receiverEmail === currentUser?.email))
+    .reduce((sum, t) => sum + parseFloat(t.netAmount || 0), 0);
+
+  document.getElementById('stat-received').textContent = `€${formatNum(received)}`;
+}
+
+// ─── DEPOSIT ───
+async function doDeposit() {
+  const amount = parseFloat(document.getElementById('deposit-amount').value);
+  const desc   = document.getElementById('deposit-desc').value;
+  const errEl  = document.getElementById('deposit-error');
+  const btn    = document.getElementById('deposit-btn');
+
+  if (!amount || amount <= 0) { showError(errEl, 'Entrez un montant valide'); return; }
+
+  btn.innerHTML = '<span class="spinner" style="border-top-color:#000"></span> Traitement...';
+  btn.disabled = true;
+
+  try {
+    await api('POST', '/api/transactions/deposit', { amount, description: desc || 'Dépôt' });
+    closeModal('deposit');
+    document.getElementById('deposit-amount').value = '';
+    document.getElementById('deposit-desc').value   = '';
+    await loadProfile();
+    await loadTransactions();
+    toast('success', '💰 Dépôt effectué avec succès !');
+  } catch (e) {
+    showError(errEl, e.message || 'Erreur lors du dépôt');
+  } finally {
+    btn.innerHTML = 'Confirmer le dépôt';
+    btn.disabled = false;
+  }
+}
+
+// ─── TRANSFER ───
+async function doTransfer() {
+  const receiverEmail = document.getElementById('transfer-receiver').value.trim();
+  const amount        = parseFloat(document.getElementById('transfer-amount').value);
+  const desc          = document.getElementById('transfer-desc').value;
+  const errEl         = document.getElementById('transfer-error');
+  const btn           = document.getElementById('transfer-btn');
+
+  if (!receiverEmail)       { showError(errEl, 'Entrez l\'email du destinataire'); return; }
+  if (!amount || amount <= 0) { showError(errEl, 'Entrez un montant valide'); return; }
+
+  btn.innerHTML = '<span class="spinner" style="border-top-color:#000"></span> Envoi...';
+  btn.disabled = true;
+
+  try {
+    await api('POST', '/api/transactions/transfer', { receiverEmail, amount, description: desc || 'Virement' });
+    closeModal('transfer');
+    document.getElementById('transfer-receiver').value = '';
+    document.getElementById('transfer-amount').value   = '';
+    document.getElementById('transfer-desc').value     = '';
+    document.getElementById('fee-preview').classList.remove('show');
+    await loadProfile();
+    await loadTransactions();
+    toast('success', `↗ Virement envoyé à ${receiverEmail}`);
+  } catch (e) {
+    showError(errEl, e.message || 'Erreur lors du virement');
+  } finally {
+    btn.innerHTML = 'Envoyer';
+    btn.disabled = false;
+  }
+}
+
+// ─── WITHDRAW ───
+async function doWithdraw() {
+  const amount = parseFloat(document.getElementById('withdraw-amount').value);
+  const desc   = document.getElementById('withdraw-desc').value;
+  const errEl  = document.getElementById('withdraw-error');
+  const btn    = document.getElementById('withdraw-btn');
+
+  if (!amount || amount <= 0) { showError(errEl, 'Entrez un montant valide'); return; }
+
+  btn.innerHTML = '<span class="spinner" style="border-top-color:#000"></span> Traitement...';
+  btn.disabled = true;
+
+  try {
+    await api('POST', '/api/transactions/withdraw', { amount, description: desc || 'Retrait' });
+    closeModal('withdraw');
+    document.getElementById('withdraw-amount').value = '';
+    document.getElementById('withdraw-preview').classList.remove('show');
+    await loadProfile();
+    await loadTransactions();
+    toast('success', '↙ Retrait effectué avec succès !');
+  } catch (e) {
+    showError(errEl, e.message || 'Erreur lors du retrait');
+  } finally {
+    btn.innerHTML = 'Retirer';
+    btn.disabled = false;
+  }
+}
+
+// ─── ADD FRIEND ───
+async function doAddFriend() {
+  const email = document.getElementById('friend-email-input').value.trim();
+  const errEl = document.getElementById('friend-error');
+
+  if (!email) { showError(errEl, 'Entrez un email'); return; }
+
+  try {
+    await api('POST', '/api/users/connections', { email });
+    document.getElementById('friend-email-input').value = '';
+    errEl.classList.remove('show');
+    await loadFriends();
+    toast('success', `◉ ${email} ajouté à vos connexions !`);
+  } catch (e) {
+    showError(errEl, e.message || 'Utilisateur introuvable');
+  }
+}
+
+// ─── LOGOUT ───
+function doLogout() {
+  token = null;
+  currentUser = null;
+  localStorage.removeItem('fc_token');
+  document.getElementById('app-screen').style.display  = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+// ─── NAVIGATION ───
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.querySelectorAll('.nav-item')[['dashboard','history','friends'].indexOf(page)]?.classList.add('active');
+}
+
+// ─── FILTER TRANSACTIONS ───
+function filterTx(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTransactions(type);
+}
+
+// ─── MODALS ───
+function openModal(name) {
+  document.getElementById(`modal-${name}`).classList.add('open');
+  // Pre-fill transfer receiver from friends
+  if (name === 'transfer' && allFriends.length) {
+    // Keep empty for user to fill
+  }
+}
+
+function closeModal(name) {
+  document.getElementById(`modal-${name}`).classList.remove('open');
+  const errEl = document.getElementById(`${name}-error`);
+  if (errEl) errEl.classList.remove('show');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) {
+      const name = overlay.id.replace('modal-', '');
+      closeModal(name);
+    }
+  });
+});
+
+// ─── FEE PREVIEWS ───
+function updateFeePreview() {
+  const amount = parseFloat(document.getElementById('transfer-amount').value);
+  const preview = document.getElementById('fee-preview');
+
+  if (!amount || amount <= 0) { preview.classList.remove('show'); return; }
+
+  const fee   = Math.round(amount * 0.005 * 100) / 100;
+  const total = Math.round((amount + fee) * 100) / 100;
+  const net   = Math.round((amount - fee) * 100) / 100;
+
+  document.getElementById('fp-amount').textContent = `€${formatNum(amount)}`;
+  document.getElementById('fp-fee').textContent    = `€${formatNum(fee)}`;
+  document.getElementById('fp-total').textContent  = `€${formatNum(total)}`;
+  document.getElementById('fp-net').textContent    = `€${formatNum(net)}`;
+  preview.classList.add('show');
+}
+
+function updateWithdrawPreview() {
+  const amount = parseFloat(document.getElementById('withdraw-amount').value);
+  const preview = document.getElementById('withdraw-preview');
+
+  if (!amount || amount <= 0) { preview.classList.remove('show'); return; }
+
+  const fee   = Math.round(amount * 0.005 * 100) / 100;
+  const total = Math.round((amount + fee) * 100) / 100;
+
+  document.getElementById('wp-amount').textContent = `€${formatNum(amount)}`;
+  document.getElementById('wp-fee').textContent    = `€${formatNum(fee)}`;
+  document.getElementById('wp-total').textContent  = `€${formatNum(total)}`;
+  preview.classList.add('show');
+}
+
+// ─── HELPERS ───
+function formatNum(n) {
+  return parseFloat(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function typeLabel(type) {
+  return { DEPOSIT: 'Dépôt', TRANSFER: 'Virement', WITHDRAWAL: 'Retrait' }[type] || type;
+}
+
+function showError(el, msg) {
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+function toast(type, msg) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  t.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  requestAnimationFrame(() => { requestAnimationFrame(() => { t.classList.add('show'); }); });
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 400);
+  }, 3500);
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const activeTab = document.querySelector('.auth-tab.active');
+    if (activeTab?.textContent.trim() === 'Connexion') doLogin();
+    else if (activeTab?.textContent.trim() === 'Inscription') doRegister();
+  }
+});
+</script>
+</body>
+</html>
